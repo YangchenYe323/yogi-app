@@ -11,9 +11,9 @@ Modal worker for the [Yogi](https://github.com/YangchenYe323/yogi) photograph ga
 
 ## Quick start
 
+From a checkout of this repository:
+
 ```bash
-git clone https://github.com/YangchenYe323/yogi-app.git
-cd yogi-app
 uv sync --dev
 uv run pytest
 uv run ruff check .
