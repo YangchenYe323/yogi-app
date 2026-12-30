@@ -1,0 +1,52 @@
+name: Deploy Modal worker
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "src/**"
+      - "app.py"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/deploy.yml"
+
+concurrency:
+  group: deploy-modal-worker
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+      MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+      MODAL_IMAGE_BUILDER_VERSION: "2025.06"
+      MODAL_APP_NAME: "yogi-photo-worker-prod"
+      MODAL_SECRET_NAME: "yogi-photo-worker-prod"
+      MODAL_TRIGGER_LABEL: "yogi-prod-trigger"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.8.22"
+          enable-cache: true
+
+      - name: Install dependencies
+        run: uv sync --locked --dev
+
+      - name: Lint and type-check
+        run: |
+          uv run ruff check .
+          uv run python -m compileall -q src app.py
+          uv run pyright
+
+      - name: Test
+        run: uv run pytest
+
+      - name: Deploy production worker
+        run: uv run modal deploy app.py
